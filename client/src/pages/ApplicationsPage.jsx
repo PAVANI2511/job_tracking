@@ -117,6 +117,8 @@ export default function ApplicationsPage() {
           <div className="relative md:col-span-5">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
+              id="applications-search"
+              name="search"
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
@@ -143,6 +145,8 @@ export default function ApplicationsPage() {
           <div className="relative md:col-span-3">
             <Filter className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <select
+              id="applications-status-filter"
+              name="status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               aria-label="Filter by status"
@@ -161,6 +165,8 @@ export default function ApplicationsPage() {
           <div className="relative md:col-span-4">
             <ArrowUpDown className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <select
+              id="applications-sort"
+              name="sort"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               aria-label="Sort applications"

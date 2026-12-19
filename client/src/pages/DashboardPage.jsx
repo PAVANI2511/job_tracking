@@ -113,7 +113,7 @@ export default function DashboardPage() {
           <p className="mt-1 text-sm text-indigo-100">
             {total === 0
               ? 'Add your first application to start tracking your progress.'
-              : `You are tracking ${total} ${total === 1 ? 'application' : 'applications'} with a ${responseRate}% response rate.`}
+              : `Tracking ${total} ${total === 1 ? 'application' : 'applications'} · Response rate: ${responseRate}%.`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -222,7 +222,7 @@ export default function DashboardPage() {
                     tickLine={false}
                   />
                   <Tooltip content={<CustomTooltip />} cursor={{ fill: '#f1f5f9' }} />
-                  <Bar dataKey="count" radius={[8, 8, 0, 0]} maxBarSize={56}>
+                  <Bar dataKey="count" radius={[8, 8, 0, 0]} maxBarSize={56} isAnimationActive={false}>
                     {chartData.map((entry) => (
                       <Cell
                         key={entry.status}
@@ -313,39 +313,69 @@ export default function DashboardPage() {
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] divide-y divide-slate-100 text-left">
-              <thead>
-                <tr className="bg-slate-50/70 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  <th className="px-6 py-3">Company</th>
-                  <th className="px-6 py-3">Position</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3">Applied Date</th>
-                  <th className="px-6 py-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 bg-white text-sm">
-                {recentApplications.map((app) => (
-                  <tr key={app._id} className="transition-colors hover:bg-slate-50/80">
-                    <td className="px-6 py-4 font-semibold text-slate-900">{app.company}</td>
-                    <td className="px-6 py-4 text-slate-600">{app.position}</td>
-                    <td className="px-6 py-4">
-                      <StatusBadge status={app.status} />
-                    </td>
-                    <td className="px-6 py-4 text-slate-500">{formatDate(app.appliedDate)}</td>
-                    <td className="px-6 py-4 text-right">
-                      <Link
-                        to={`/applications/${app._id}`}
-                        className="text-sm font-semibold text-indigo-600 hover:text-indigo-700"
-                      >
-                        View
-                      </Link>
-                    </td>
+          <>
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full divide-y divide-slate-100 text-left">
+                <thead>
+                  <tr className="bg-slate-50/70 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <th className="px-6 py-3">Company</th>
+                    <th className="px-6 py-3">Position</th>
+                    <th className="px-6 py-3">Status</th>
+                    <th className="px-6 py-3">Applied Date</th>
+                    <th className="px-6 py-3 text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100 bg-white text-sm">
+                  {recentApplications.map((app) => (
+                    <tr key={app._id} className="transition-colors hover:bg-slate-50/80">
+                      <td className="px-6 py-4 font-semibold text-slate-900">{app.company}</td>
+                      <td className="px-6 py-4 text-slate-600">{app.position}</td>
+                      <td className="px-6 py-4">
+                        <StatusBadge status={app.status} />
+                      </td>
+                      <td className="px-6 py-4 text-slate-500">{formatDate(app.appliedDate)}</td>
+                      <td className="px-6 py-4 text-right">
+                        <Link
+                          to={`/applications/${app._id}`}
+                          className="text-sm font-semibold text-indigo-600 hover:text-indigo-700"
+                        >
+                          View
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Card List */}
+            <div className="divide-y divide-slate-100 md:hidden">
+              {recentApplications.map((app) => (
+                <div key={app._id} className="flex items-start justify-between gap-3 px-5 py-4">
+                  <div className="min-w-0">
+                    <Link
+                      to={`/applications/${app._id}`}
+                      className="block truncate text-sm font-semibold text-slate-900 hover:text-indigo-600"
+                    >
+                      {app.company}
+                    </Link>
+                    <p className="mt-0.5 truncate text-xs text-slate-600">{app.position}</p>
+                    <p className="mt-1 text-xs text-slate-400">{formatDate(app.appliedDate)}</p>
+                  </div>
+                  <div className="flex flex-col items-end gap-2 shrink-0">
+                    <StatusBadge status={app.status} />
+                    <Link
+                      to={`/applications/${app._id}`}
+                      className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                    >
+                      View
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
     </div>

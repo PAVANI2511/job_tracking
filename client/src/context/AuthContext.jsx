@@ -47,8 +47,11 @@ export function AuthProvider({ children }) {
           setUser(data.user);
           localStorage.setItem(USER_KEY, JSON.stringify(data.user));
         }
-      } catch {
-        if (active) clearSession();
+      } catch (err) {
+        const status = err?.response?.status;
+        if (active && (status === 401 || status === 403)) {
+          clearSession();
+        }
       } finally {
         if (active) setLoading(false);
       }
