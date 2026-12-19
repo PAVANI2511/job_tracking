@@ -54,7 +54,7 @@ All routes are configured in `client/src/App.jsx`. Private routes are wrapped wi
 | --- | --- | --- | --- |
 | `LoginPage` (`client/src/pages/LoginPage.jsx`) | `/login` | Public | Split-panel SaaS sign-in page with email/password validation, show/hide password toggle, inline error display, and redirect to `/dashboard` on login. Redirects authenticated users to `/dashboard`. |
 | `RegisterPage` (`client/src/pages/RegisterPage.jsx`) | `/register` | Public | Account creation page with full name, email, password, and confirm-password validation, password visibility toggle, inline error display, and automatic login on success. |
-| `DashboardPage` (`client/src/pages/DashboardPage.jsx`) | `/dashboard` | Private | Analytics dashboard fed exclusively by `GET /api/applications/stats`: greeting banner, 6 KPI stat cards (Total, Applied, Assessment, Interview, Selected, Rejected), Recharts status bar chart with `CustomTooltip`, Response Rate progress bar and breakdown list, and latest 5 Recent Applications table. |
+| `DashboardPage` (`client/src/pages/DashboardPage.jsx`) | `/dashboard` | Private | Analytics dashboard fed exclusively by `GET /api/applications/stats`: greeting banner, 6 KPI stat cards (Total, Applied, Assessment, Interview, Selected, Rejected), Recharts status bar chart (`isAnimationActive={false}` with `CustomTooltip`), Response Rate progress bar and breakdown list, and latest 5 Recent Applications (desktop table + responsive mobile cards). |
 | `ApplicationsPage` (`client/src/pages/ApplicationsPage.jsx`) | `/applications` | Private | Full application manager with debounced search (company or position), status filter dropdown + quick filter pills, sort dropdown (`newest`, `oldest`, `company_asc`, `company_desc`), reset filters button, desktop data table, responsive mobile cards, and delete confirmation modal. |
 | `AddApplicationPage` (`client/src/pages/AddApplicationPage.jsx`) | `/applications/new` | Private | Create-application page wrapping `ApplicationForm` with server error handling and redirect to the newly created detail page on submit. |
 | `ApplicationDetailPage` (`client/src/pages/ApplicationDetailPage.jsx`) | `/applications/:id` | Private | Full view of a single application displaying status badge, company header, applied date, job type, location, last updated timestamp, notes/description, clickable external job URL, and Edit / Delete (with confirmation modal) actions. |
@@ -71,7 +71,8 @@ All routes are configured in `client/src/App.jsx`. Private routes are wrapped wi
 #### Root & Layout
 | File | Function / Symbol | Purpose |
 | --- | --- | --- |
-| `client/src/App.jsx` | `App()` | Sets up `AuthProvider`, `BrowserRouter`, global `Toaster`, public routes, protected routes, and fallback redirects. |
+| `client/src/App.jsx` | `App()` | Sets up `AuthProvider`, `BrowserRouter` (with React Router v7 future flags `v7_startTransition` and `v7_relativeSplatPath`), global `Toaster`, public routes, protected routes, and fallback redirects. |
+| `client/src/main.jsx` | Entry point (`createRoot`) | Mounts `<App />` into `#root` under React `StrictMode` and imports `index.css`. |
 | `client/src/layouts/DashboardLayout.jsx` | `getPageMeta(pathname)` | Returns the top navbar `title` and `subtitle` based on the current route path. |
 | `client/src/layouts/DashboardLayout.jsx` | `DashboardLayout()` | Renders the collapsible mobile sidebar, persistent desktop sidebar, sticky top navbar, user initials badge, and `<Outlet />`. |
 | `client/src/layouts/DashboardLayout.jsx` | `handleLogout()` | Clears auth state via `logout()` and redirects to `/login`. |
@@ -82,7 +83,7 @@ All routes are configured in `client/src/App.jsx`. Private routes are wrapped wi
 | `AuthProvider({ children })` | Manages global `user`, `token`, `loading`, and `isAuthenticated` state; persists JWT token and user metadata in `localStorage`. |
 | `persistSession(newToken, newUser)` | Saves JWT token and user object to `localStorage` and updates React state. |
 | `clearSession()` | Removes auth data from `localStorage` and resets `token` and `user` state. |
-| `verifySession()` | Effect helper that validates an existing JWT against `GET /api/auth/me` on mount or token change, clearing the session on failure. |
+| `verifySession()` | Effect helper that validates an existing JWT against `GET /api/auth/me` on mount or token change; clears the session only on HTTP `401`/`403` responses (leaving aborted/transient network requests intact). |
 | `login(credentials)` | Calls `loginUser`, persists the session, and returns the API response. |
 | `register(payload)` | Calls `registerUser`, persists the session, and returns the API response. |
 | `logout()` | Calls `clearSession()` to sign the user out. |
@@ -142,14 +143,14 @@ All routes are configured in `client/src/App.jsx`. Private routes are wrapped wi
 #### Server & Database
 | File | Function | Purpose |
 | --- | --- | --- |
-| `server/server.js` | `startServer()` | Connects to MongoDB via `connectDB()` and starts the Express HTTP server on `PORT` (default `5000`). Exposes `GET /api/health` and mounts `/api/auth` and `/api/applications`. |
-| `server/config/db.js` | `connectDB()` | Validates `process.env.MONGO_URI` and connects Mongoose with a 10-second server selection timeout. |
+| `server/server.js` | `startServer()` | Loads `server/.env` via `path.join(__dirname, '.env')`, connects to MongoDB via `connectDB()`, and starts the Express HTTP server on `PORT` (default `5000`). Configures CORS (`CLIENT_URL`, plus `http://localhost:<port>` outside production), exposes `GET /api/health` inline, and mounts `/api/auth` and `/api/applications`. |
+| `server/config/db.js` | `connectDB()` | Validates `process.env.MONGO_URI` and connects Mongoose with a 10-second server selection timeout. Retries once using public DNS (`8.8.8.8`, `1.1.1.1`) if a `mongodb+srv://` lookup hits `querySrv`/`queryTxt ECONNREFUSED`. |
 
 #### Models (`server/models/`)
 | File | Function / Hook | Purpose |
 | --- | --- | --- |
-| `User.js` | `hashPassword(next)` (`pre('save')`) | Hashes modified user passwords with `bcryptjs` (salt rounds: `10`) before saving. |
-| `User.js` | `comparePassword(candidatePassword)` | Compares a plain-text login password against the stored bcrypt hash. |
+| `User.js` | `hashPassword(next)` *(internal Mongoose `pre('save')` hook — not exported)* | Internal hook passed to `userSchema.pre('save', ...)` that hashes modified user passwords with `bcryptjs` (salt rounds: `10`) before saving. |
+| `User.js` | `comparePassword(candidatePassword)` | Schema instance method that compares a plain-text login password against the stored bcrypt hash. |
 | `Application.js` | `jobUrl` validator | Allows empty strings or validates that non-empty URLs use `http:` or `https:`. |
 
 #### Middleware (`server/middleware/`)
@@ -190,6 +191,8 @@ All routes are configured in `client/src/App.jsx`. Private routes are wrapped wi
 ```text
 job_tracking/
 ├── client/
+│   ├── public/
+│   │   └── favicon.svg
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── ApplicationForm.jsx
@@ -242,6 +245,16 @@ job_tracking/
 │   ├── .env.example
 │   ├── package.json
 │   └── server.js
+├── docs/
+│   └── screenshots/
+│       ├── add-application.png
+│       ├── application-detail.png
+│       ├── applications.png
+│       ├── dashboard.png
+│       ├── login.png
+│       ├── mobile-applications.png
+│       ├── mobile-dashboard.png
+│       └── mobile-drawer.png
 ├── .gitignore
 └── README.md
 ```
@@ -345,7 +358,7 @@ Base URL: `http://localhost:5000/api`
 | Method | Endpoint | Access | Description |
 | --- | --- | --- | --- |
 | `GET` | `/applications` | Private | List user applications. Query params: `search`, `status`, `sort` (`newest`, `oldest`, `company_asc`, `company_desc`) |
-| `GET` | `/applications/stats` | Private | Dashboard statistics: total, per-status counts, statusBreakdown, responseRate, and 5 recentApplications |
+| `GET` | `/applications/stats` | Private | Dashboard statistics: `total`, `counts` (per-status object), `statusBreakdown` (ordered chart array), `respondedCount`, `responseRate`, and `recentApplications` (latest 5) |
 | `POST` | `/applications` | Private | Create a new job application |
 | `GET` | `/applications/:id` | Private | Get a single application by ID (user-scoped) |
 | `PUT` | `/applications/:id` | Private | Update an existing application by ID (user-scoped) |
@@ -378,13 +391,22 @@ Base URL: `http://localhost:5000/api`
 
 ## Screenshots
 
-_Add screenshots of your running application here:_
+### Authentication
+![Login Page](docs/screenshots/login.png)
 
-- **Login & Registration**
-  - `<!-- ![Login Page](docs/screenshots/login.png) -->`
-- **Dashboard Overview**
-  - `<!-- ![Dashboard](docs/screenshots/dashboard.png) -->`
-- **Applications List (Search, Filter & Sort)**
-  - `<!-- ![Applications](docs/screenshots/applications.png) -->`
-- **Add / Edit Application**
-  - `<!-- ![Add Application](docs/screenshots/add-application.png) -->`
+### Dashboard & Analytics
+![Dashboard Overview](docs/screenshots/dashboard.png)
+
+### Applications Management
+![Applications List](docs/screenshots/applications.png)
+
+### Add Application
+![Add Application Form](docs/screenshots/add-application.png)
+
+### Application Details
+![Application Detail Page](docs/screenshots/application-detail.png)
+
+### Mobile Responsive Views
+| Mobile Dashboard | Mobile Navigation Drawer | Mobile Applications Cards |
+| --- | --- | --- |
+| ![Mobile Dashboard](docs/screenshots/mobile-dashboard.png) | ![Mobile Navigation Drawer](docs/screenshots/mobile-drawer.png) | ![Mobile Applications Cards](docs/screenshots/mobile-applications.png) |
